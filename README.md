@@ -2,5 +2,5 @@
 
 Персональный сайт креатора DADA Agency, диджея и автора «Лукатворного».
 
-- [Основной сайт](https://luka-minulin.refreshingmarigold5.chatgpt.site/) — проекты, истории, драм-машина и отзывы.
-- [Поздравление с днём рождения](https://luka-minulin.refreshingmarigold5.chatgpt.site/birthday/) — подарок, свечи и пожелания.
+- [Основной сайт](https://molnertt.github.io/luka-minulin/) — проекты, истории, драм-машина и отзывы.
+- [Поздравление с днём рождения](https://molnertt.github.io/luka-minulin/birthday/) — подарок, свечи и пожелания.
