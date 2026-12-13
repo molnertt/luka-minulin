@@ -1,0 +1,67 @@
+name: Publish the two site pages
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/static.yml
+      - public/**
+      - luka-minulin-github.zip
+  workflow_dispatch:
+concurrency:
+  group: website-pages
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+      - name: Prepare the two pages
+        env:
+          WEBSITE_ARCHIVE: https://luka-minulin.refreshingmarigold5.chatgpt.site/download/luka-minulin-github.zip
+          ARCHIVE_SHA256: b8071ae42eab90aad77a9b35ce5aa5388e8694d0dc549c17ff915346b45cee90
+        run: |
+          set -euo pipefail
+          source=public
+          if [ ! -f public/index.html ] || [ ! -f public/birthday/index.html ]; then
+            archive=luka-minulin-github.zip
+            scratch=$(mktemp -d)
+            if [ ! -f "$archive" ]; then
+              archive="$scratch/$archive"
+              curl --fail --silent --show-error --retry 3 "$WEBSITE_ARCHIVE" --output "$archive"
+            fi
+            printf '%s  %s\n' "$ARCHIVE_SHA256" "$archive" | sha256sum --check
+            unzip -q "$archive" -d "$scratch"
+            source="$scratch/public"
+          fi
+          mkdir -p pages-output
+          cp -R "$source/." pages-output/
+          python3 - <<'PY'
+          from pathlib import Path
+          endpoint = "https://luka-minulin.refreshingmarigold5.chatgpt.site/api/feedback"
+          for name, old in [("index.html", "api/feedback"), ("birthday/index.html", "../api/feedback")]:
+              file = Path("pages-output") / name
+              markup = file.read_text(encoding="utf-8")
+              assert markup.count(f'action="{old}"') == 1, name
+              file.write_text(markup.replace(f'action="{old}"', f'action="{endpoint}"'), encoding="utf-8")
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: pages-output
+  deploy:
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publication.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: publication
